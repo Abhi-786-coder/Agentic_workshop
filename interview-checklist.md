@@ -37,7 +37,7 @@ For each question, write two or three sentences in your own words, with one real
 
 1.
 2.
-3.
+3.The agent is not allowed to name or choose another employee’s expense claims. The get_my_expense_claims tool takes no employee-ID input, and reads the asker from the protected _meta.asker_id value supplied by the desk in mcp_runtime.py. This means the model cannot override the identity by changing a tool argument.
 4.
 5.
 6.
