@@ -35,9 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1.1. The architecture runs as a chat page → handle() → LangGraph agent → Gemini model → MCP tool server. Module 3b uses the get_my_expense_claims tool in steps such as: AI call, tool call, second AI call, and final answer for Karan's claim.
+
 2.
 3.The agent is not allowed to name or choose another employee’s expense claims. The get_my_expense_claims tool takes no employee-ID input, and reads the asker from the protected _meta.asker_id value supplied by the desk in mcp_runtime.py. This means the model cannot override the identity by changing a tool argument.
+The agent is not allowed to name or choose another employee’s expense claims. The `get_my_expense_claims` tool takes no employee-ID input and reads the asker from the protected `_meta.asker_id` value supplied by the desk in `mcp_runtime.py`, preventing the model from changing identity through a tool argument. The Module 3b guard also refuses a cross-employee ID such as `e012`.
 4.
 5.
 6.
