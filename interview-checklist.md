@@ -40,8 +40,11 @@ For each question, write two or three sentences in your own words, with one real
 2.
 3.The agent is not allowed to name or choose another employee’s expense claims. The get_my_expense_claims tool takes no employee-ID input, and reads the asker from the protected _meta.asker_id value supplied by the desk in mcp_runtime.py. This means the model cannot override the identity by changing a tool argument.
 The agent is not allowed to name or choose another employee’s expense claims. The `get_my_expense_claims` tool takes no employee-ID input and reads the asker from the protected `_meta.asker_id` value supplied by the desk in `mcp_runtime.py`, preventing the model from changing identity through a tool argument. The Module 3b guard also refuses a cross-employee ID such as `e012`.
+The agent is not allowed to approve or reject a claim itself. Module 4 enforces this with claim_decision.py, which returns a four_ways-style decision containing status, decided_by, and the three rule checks; the employee-facing system cannot bypass these checks.
 4.
 5.
-6.
+6.The system relies on a set of normalized (vendor, expense_date) pairs to detect duplicate claims efficiently. For example, "Cafe Aroma" is normalized by ignoring capitalization and extra spaces, allowing the duplicate check to produce FIN-008 in constant-time lookup while keeping the limit and deadline rules separate.
+
+
 7.
 8.
