@@ -35,20 +35,26 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.1. The architecture runs as a chat page → handle() → LangGraph agent → Gemini model → MCP tool server. Module 3b uses the get_my_expense_claims tool in steps such as: AI call, tool call, second AI call, and final answer for Karan's claim.
+1. **Module 1:** The architecture has a browser chat page, a FastAPI server in `main.py`, a `handle()` function in `handler.py`, and `gemini_client.py` for Gemini API calls. These parts separate HTTP/UI handling from AI calls and make the chat flow easy to trace. **Module 3b:** The full architecture adds a LangGraph agent and MCP tool server, using a model step, tool step, and routing edge.
 
-2.
-3.The agent is not allowed to name or choose another employee’s expense claims. The get_my_expense_claims tool takes no employee-ID input, and reads the asker from the protected _meta.asker_id value supplied by the desk in mcp_runtime.py. This means the model cannot override the identity by changing a tool argument.
-The agent is not allowed to name or choose another employee’s expense claims. The `get_my_expense_claims` tool takes no employee-ID input and reads the asker from the protected `_meta.asker_id` value supplied by the desk in `mcp_runtime.py`, preventing the model from changing identity through a tool argument. The Module 3b guard also refuses a cross-employee ID such as `e012`.
-The agent is not allowed to approve or reject a claim itself. Module 4 enforces this with claim_decision.py, which returns a four_ways-style decision containing status, decided_by, and the three rule checks; the employee-facing system cannot bypass these checks.
-The agent cannot act on another employee's claims: guard.py matches staff IDs in STAFF_ID and refuses cross-employee requests before the AI call. Manager decisions are also restricted to signed links in links.py, and record_decision() changes a claim only with a guarded UPDATE while its status is manager_review.
-4.
-5.
-6.The system relies on a set of normalized (vendor, expense_date) pairs to detect duplicate claims efficiently. For example, "Cafe Aroma" is normalized by ignoring capitalization and extra spaces, allowing the duplicate check to produce FIN-008 in constant-time lookup while keeping the limit and deadline rules separate.
-The module relies on an HMAC-SHA256 signed token and a conditional SQL state update. links.py signs claim_id.decision.expiry as 64 hexadecimal characters and validates it with hmac.compare_digest; record_decision() then uses a guarded UPDATE whose row count makes exactly one click win.
+2. **Module 1:** The answer is checked against the real Gemini response and usage metadata: `test_module1.py` verifies that 12 input and 5 output tokens become a total of 17. **Module 2:** `handbook_search.found_rule_ids()` keeps only rule IDs returned by the search and removes made-up IDs such as `FIN-099`; `handler.py` marks a citation as verified only when its score is at least `0.7`.
 
+3. **Module 3b:** The agent cannot act on another employee's claims. `guard.py` refuses text containing another employee's staff ID before the AI call, and the claims tool receives the protected `_meta.asker_id` value instead of an employee-ID tool argument. **Module 5:** Manager decisions are restricted to signed links in `links.py`, and `record_decision()` changes a claim only with a guarded `UPDATE` while its status is `manager_review`; the row count makes only the first click succeed.
 
+4. **Module 1:** `gemini_client.py` retries a failed Gemini call at most 3 times, and each later attempt waits longer through exponential backoff. If all 3 attempts fail, `GeminiAPIError` is raised and `handler.py` returns an apology instead of pretending the AI answered.
 
+5. **Module 1:** The model receives the current question and a system instruction, not private employee details read from the chat message. `main.py` obtains employee context separately, and API keys stay in `.env` rather than source code. **Module 2:** The model is also given only the top handbook passages found by the search, with instructions to answer from them and cite real rule IDs.
 
-7.
-8.
+6. **Module 1:** The retry waits use exponential backoff, so the delay increases and gives an overloaded service time to recover. **Module 2:** The handbook uses embedded vectors, cosine similarity, and `TOP_K = 5` to keep the five closest passages. A set of retrieved rule IDs supports direct membership checks and removes made-up citations.
+
+**Module 4:** Duplicate claims use a set of normalized `(vendor, expense_date)` pairs for constant-time lookup. **Module 5:** Approval links use HMAC-SHA256 with a 64-character signature, and the conditional SQL `UPDATE` makes exactly one click succeed.
+
+7. **Module 1:** The test suite uses 17 fake tokens for one call: 12 input and 5 output. The chat response exposes `usage`, and the AI step reports call seconds, making cost and latency visible. **Module 2:** Search is one retriever step followed by one AI call, with separate search and AI seconds plus a citation score.
+
+**Module 3b:** A tool-using answer can require multiple AI calls because the graph can return to the model after a tool step, with a maximum of 4 AI calls.
+
+8. **Module 1:** I built `gemini_client.py`, the FastAPI chat flow, retries, usage reporting, and my own tests. The starter provided the tracing, FastAPI and UI shell, and test structure. **Module 2:** I would point to `handbook_search.py`, `build_index.py`, and the 12-rule handbook, plus the fake and live tests. I can distinguish code I completed from code supplied by the facilitator and use Git tags or LangSmith traces only if they are available.
+
+I can distinguish code I completed from code supplied by the facilitator. I can show Git tags and LangSmith traces as evidence for the final script if they have been created.
+
+I am keeping Git tags and LangSmith traces as evidence for the final script, and I will distinguish code I personally completed from code the facilitator supplied.
