@@ -35,26 +35,18 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. **Module 1:** The architecture has a browser chat page, a FastAPI server in `main.py`, a `handle()` function in `handler.py`, and `gemini_client.py` for Gemini API calls. These parts separate HTTP/UI handling from AI calls and make the chat flow easy to trace. **Module 3b:** The full architecture adds a LangGraph agent and MCP tool server, using a model step, tool step, and routing edge.
+1. **Module 1:** The architecture has a browser chat page, a FastAPI server in `main.py`, a `handle()` function in `handler.py`, and `gemini_client.py` for Gemini API calls. **Module 3b** adds a LangGraph agent and MCP tool server, while **Module 6** runs evals in replay through GitHub Actions.
 
-2. **Module 1:** The answer is checked against the real Gemini response and usage metadata: `test_module1.py` verifies that 12 input and 5 output tokens become a total of 17. **Module 2:** `handbook_search.found_rule_ids()` keeps only rule IDs returned by the search and removes made-up IDs such as `FIN-099`; `handler.py` marks a citation as verified only when its score is at least `0.7`.
+2. **Module 1:** `test_module1.py` checks that the fake Gemini response’s 12 input and 5 output tokens are reported as 17 total. **Module 2:** `handbook_search.found_rule_ids()` filters out rule IDs the search did not return, and `handler.py` marks a citation verified at a score of `0.7` or higher. **Module 6:** All 14 replay evals passed with a `0%` hallucination rate, including checks for `AUTO-001` and `manager_review`.
 
-3. **Module 3b:** The agent cannot act on another employee's claims. `guard.py` refuses text containing another employee's staff ID before the AI call, and the claims tool receives the protected `_meta.asker_id` value instead of an employee-ID tool argument. **Module 5:** Manager decisions are restricted to signed links in `links.py`, and `record_decision()` changes a claim only with a guarded `UPDATE` while its status is `manager_review`; the row count makes only the first click succeed.
+3. **Module 3b:** `guard.py` refuses requests naming another employee’s staff ID before the AI call, and the claims tool gets the protected `_meta.asker_id` rather than an employee ID from the model. **Module 4:** Claim decisions are made by code, not by the agent. **Module 5:** Manager decisions require signed links, and a guarded `UPDATE` makes only the first click count.
 
-4. **Module 1:** `gemini_client.py` retries a failed Gemini call at most 3 times, and each later attempt waits longer through exponential backoff. If all 3 attempts fail, `GeminiAPIError` is raised and `handler.py` returns an apology instead of pretending the AI answered.
+4. **Module 1:** `gemini_client.py` retries a failed call at most 3 times, with increasing waits from exponential backoff. If all attempts fail, `handler.py` returns an apology instead of a made-up answer.
 
-5. **Module 1:** The model receives the current question and a system instruction, not private employee details read from the chat message. `main.py` obtains employee context separately, and API keys stay in `.env` rather than source code. **Module 2:** The model is also given only the top handbook passages found by the search, with instructions to answer from them and cite real rule IDs.
+5. **Module 1:** The Gemini call receives the question and system instruction; employee identity is handled separately, and API keys stay in `.env`. **Module 2:** The model also receives the top handbook passages from search and is instructed to answer from them and cite rule IDs.
 
-6. **Module 1:** The retry waits use exponential backoff, so the delay increases and gives an overloaded service time to recover. **Module 2:** The handbook uses embedded vectors, cosine similarity, and `TOP_K = 5` to keep the five closest passages. A set of retrieved rule IDs supports direct membership checks and removes made-up citations.
+6. **Module 1:** Exponential backoff increases the wait between retries. **Module 2:** Vector similarity ranks handbook passages, `TOP_K = 5` keeps the closest five, and a set of retrieved rule IDs helps filter citations. **Modules 4 and 5:** A set of normalized `(vendor, expense_date)` pairs checks duplicates, while an HMAC-SHA256 signature and guarded SQL `UPDATE` protect manager approvals.
 
-**Module 4:** Duplicate claims use a set of normalized `(vendor, expense_date)` pairs for constant-time lookup. **Module 5:** Approval links use HMAC-SHA256 with a 64-character signature, and the conditional SQL `UPDATE` makes exactly one click succeed.
+7. **Module 1:** The chat reports token usage and call time; the test example uses 17 fake tokens. **Module 3b:** The agent has a maximum of 4 AI calls, limiting loops. **Module 6:** The eval report estimated `$0.0090` across 16 AI calls (16,752 input and 1,598 output tokens), with a median latency of `3.73 seconds per case`; these are suite-level figures, not per-answer cost.
 
-7. **Module 1:** The test suite uses 17 fake tokens for one call: 12 input and 5 output. The chat response exposes `usage`, and the AI step reports call seconds, making cost and latency visible. **Module 2:** Search is one retriever step followed by one AI call, with separate search and AI seconds plus a citation score.
-
-**Module 3b:** A tool-using answer can require multiple AI calls because the graph can return to the model after a tool step, with a maximum of 4 AI calls.
-
-8. **Module 1:** I built `gemini_client.py`, the FastAPI chat flow, retries, usage reporting, and my own tests. The starter provided the tracing, FastAPI and UI shell, and test structure. **Module 2:** I would point to `handbook_search.py`, `build_index.py`, and the 12-rule handbook, plus the fake and live tests. I can distinguish code I completed from code supplied by the facilitator and use Git tags or LangSmith traces only if they are available.
-
-I can distinguish code I completed from code supplied by the facilitator. I can show Git tags and LangSmith traces as evidence for the final script if they have been created.
-
-I am keeping Git tags and LangSmith traces as evidence for the final script, and I will distinguish code I personally completed from code the facilitator supplied.
+8. **Module 1:** I worked on `gemini_client.py`, the chat flow, retries, usage reporting, and tests; the starter provided the tracing and UI/server shell. **Module 2:** I can point to `handbook_search.py`, `build_index.py`, and the 12-rule handbook. **Module 6:** I added two eval cases and can distinguish my work from starter code, using Git tags or LangSmith traces as evidence when available.
